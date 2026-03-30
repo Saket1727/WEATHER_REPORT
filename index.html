@@ -1,33 +1,66 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <title>Weather App</title>
-  </head>
-  <body style="text-align: center; font-family: sans-serif; margin-top: 50px">
-    <h1>🌤 Weather App</h1>
+<head>
+  <title>Weather App</title>
+</head>
 
-    <input id="city" placeholder="Enter city" />
-    <button onclick="getWeather()">Get Weather</button>
+<body style="text-align:center; font-family:sans-serif; margin-top:50px;">
 
-    <div id="result" style="margin-top: 20px"></div>
+  <h1>🌤 Weather App</h1>
 
-    <script>
-      async function getWeather() {
-        const city = document.getElementById("city").value;
+  <input id="city" placeholder="Enter city" />
+  <button onclick="getWeather()">Get Weather</button>
 
-        const apiKey = "YOUR_API_KEY_HERE";
+  <div id="result" style="margin-top:20px;"></div>
 
-        const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+  <script>
+    async function getWeather() {
+      const city = document.getElementById("city").value;
 
-        const res = await fetch(url);
-        const data = await res.json();
+      if (!city) {
+        document.getElementById("result").innerHTML = "Please enter a city ⚠️";
+        return;
+      }
+
+      try {
+        // Step 1: Get coordinates
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${city}`
+        );
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          document.getElementById("result").innerHTML = "City not found ❌";
+          return;
+        }
+
+        const { latitude, longitude, name } = geoData.results[0];
+
+        // Step 2: Get weather
+        const weatherRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+        );
+        const weatherData = await weatherRes.json();
+
+        if (!weatherData.current_weather) {
+          document.getElementById("result").innerHTML = "Weather data not available ⚠️";
+          return;
+        }
+
+        const temp = weatherData.current_weather.temperature;
+        const wind = weatherData.current_weather.windspeed;
 
         document.getElementById("result").innerHTML = `
-        <h2>${data.name}</h2>
-        <p>🌡 Temp: ${data.main.temp} °C</p>
-        <p>☁️ ${data.weather[0].description}</p>
-      `;
+          <h2>${name}</h2>
+          <p>🌡 Temp: ${temp} °C</p>
+          <p>💨 Wind: ${wind} km/h</p>
+        `;
+      } catch (err) {
+        document.getElementById("result").innerHTML = "Error fetching data ⚠️";
+        console.error(err);
       }
-    </script>
-  </body>
+    }
+  </script>
+
+</body>
 </html>
